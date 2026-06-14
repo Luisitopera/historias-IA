@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Historias Colaborativas</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Inter:wght@400;500;600;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+:root{
+  --night:#0d0d1a;
+  --night2:#13132b;
+  --night3:#1a1a38;
+  --violet:#7c5cfc;
+  --violet-light:#a48bfd;
+  --gold:#f5c842;
+  --gold-dim:#b8922f;
+  --rose:#f06292;
+  --teal:#4dd9ac;
+  --text:#e8e4f0;
+  --muted:#7a7a9a;
+  --card:#1e1e3f;
+  --card2:#252550;
+}
+
+body{
+  background: var(--night);
+  color: var(--text);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:16px;
+  overflow:hidden;
+}
+
+/* Stars bg */
+body::before{
+  content:'✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦';
+  position:fixed;top:8px;left:0;right:0;
+  text-align:center;font-size:0.6rem;letter-spacing:8px;
+  color:rgba(255,255,255,0.07);pointer-events:none;
+}
+
+.screen{display:none;width:100%;max-width:420px;flex-direction:column;align-items:center;gap:14px;}
+.screen.active{display:flex;}
+
+/* LOGO */
+.logo-block{text-align:center;padding:4px 0;}
+.logo-eyebrow{font-size:0.65rem;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.logo-title{
+  font-family:'Playfair Display',serif;font-style:italic;
+  font-size:2.6rem;line-height:1;
+  background:linear-gradient(135deg,var(--gold) 0%,var(--violet-light) 60%,var(--rose) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.logo-sub{font-size:0.78rem;color:var(--muted);margin-top:4px;letter-spacing:0.5px;}
+
+/* GENRE GRID */
+.genre-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;}
+.genre-card{
+  background:var(--card);border:1.5px solid rgba(255,255,255,0.07);
+  border-radius:14px;padding:14px 12px;cursor:pointer;
+  transition:all 0.15s;text-align:center;
+}
+.genre-card:active{transform:scale(0.97);}
+.genre-card.active{border-color:var(--violet);background:rgba(124,92,252,0.18);box-shadow:0 0 0 1px var(--violet) inset;}
+.genre-card .g-emoji{font-size:1.6rem;display:block;margin-bottom:4px;pointer-events:none;}
+.genre-card .g-name{font-size:0.78rem;font-weight:700;color:var(--text);pointer-events:none;}
+.genre-card .g-desc{font-size:0.68rem;color:var(--muted);margin-top:2px;pointer-events:none;}
+
+/* INPUT */
+.field-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);align-self:flex-start;}
+.field{
+  width:100%;padding:13px 16px;
+  background:var(--card);border:1.5px solid rgba(255,255,255,0.1);
+  border-radius:13px;color:var(--text);
+  font-family:'Inter',sans-serif;font-size:1rem;font-weight:600;
+  outline:none;transition:border-color 0.15s;
+}
+.field:focus{border-color:var(--violet);}
+
+/* BUTTONS */
+.btn{
+  width:100%;padding:15px;border-radius:14px;border:none;
+  font-family:'Inter',sans-serif;font-size:1rem;font-weight:700;
+  cursor:pointer;transition:all 0.12s;
+}
+.btn:active{transform:scale(0.97);filter:brightness(0.9);}
+.btn-violet{background:var(--violet);color:#fff;box-shadow:0 4px 20px rgba(124,92,252,0.35);}
+.btn-ghost{background:var(--card);color:var(--text);}
+.btn-gold{background:var(--gold);color:var(--night);font-weight:800;}
+.btn-sm{padding:10px 18px;font-size:0.88rem;width:auto;border-radius:11px;}
+
+/* PASS CARD */
+.pass-card{
+  width:100%;border-radius:20px;overflow:hidden;
+  border:1.5px solid rgba(255,255,255,0.08);
+}
+.pass-top{
+  padding:28px 24px 20px;text-align:center;
+  background:linear-gradient(160deg,var(--violet) 0%,#3a1a8f 100%);
+}
+.pass-emoji-big{font-size:3.5rem;margin-bottom:6px;}
+.pass-name{font-family:'Playfair Display',serif;font-size:2rem;color:#fff;font-weight:700;}
+.pass-desc{color:rgba(255,255,255,0.65);font-size:0.85rem;margin-top:4px;}
+.pass-bottom{background:var(--card2);padding:16px 24px;}
+
+/* STORY DISPLAY */
+.story-scroll{
+  width:100%;max-height:260px;overflow-y:auto;
+  background:var(--card);border-radius:16px;
+  border:1.5px solid rgba(255,255,255,0.07);
+  padding:16px;display:flex;flex-direction:column;gap:10px;
+}
+.story-scroll::-webkit-scrollbar{width:3px;}
+.story-scroll::-webkit-scrollbar-thumb{background:var(--violet);border-radius:3px;}
+
+.story-entry{display:flex;gap:8px;align-items:flex-start;}
+.story-entry .who{
+  font-size:0.62rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  min-width:36px;padding-top:3px;flex-shrink:0;
+}
+.story-entry.ai .who{color:var(--violet-light);}
+.story-entry.p1 .who{color:var(--rose);}
+.story-entry.p2 .who{color:var(--teal);}
+.story-entry .txt{
+  font-family:'Playfair Display',serif;font-style:italic;
+  font-size:0.95rem;line-height:1.55;color:var(--text);flex:1;
+}
+.story-entry.loading .txt{color:var(--muted);}
+
+/* TURN INDICATOR */
+.turn-bar{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  background:var(--card);border-radius:12px;padding:10px 14px;
+  border:1.5px solid rgba(255,255,255,0.06);
+}
+.turn-who{display:flex;align-items:center;gap:8px;}
+.turn-dot{width:8px;height:8px;border-radius:50%;}
+.turn-dot.p1{background:var(--rose);}
+.turn-dot.p2{background:var(--teal);}
+.turn-name{font-weight:700;font-size:0.9rem;}
+.turn-hint{font-size:0.72rem;color:var(--muted);}
+.sentence-count{font-size:0.72rem;color:var(--muted);background:var(--night3);padding:4px 10px;border-radius:20px;}
+
+/* WRITE AREA */
+.write-area{width:100%;display:flex;flex-direction:column;gap:8px;}
+.textarea{
+  width:100%;min-height:72px;resize:none;
+  background:var(--card);border:1.5px solid rgba(255,255,255,0.1);
+  border-radius:13px;color:var(--text);
+  font-family:'Playfair Display',serif;font-style:italic;
+  font-size:0.95rem;line-height:1.5;padding:12px 14px;
+  outline:none;transition:border-color 0.15s;
+}
+.textarea:focus{border-color:var(--violet);}
+.textarea::placeholder{color:var(--muted);}
+.write-actions{display:flex;gap:8px;}
+
+/* LOADING DOTS */
+@keyframes blink{0%,80%,100%{opacity:0.2;}40%{opacity:1;}}
+.dots span{animation:blink 1.2s infinite;display:inline-block;}
+.dots span:nth-child(2){animation-delay:0.2s;}
+.dots span:nth-child(3){animation-delay:0.4s;}
+
+/* END STORY */
+.end-story-scroll{
+  width:100%;max-height:340px;overflow-y:auto;
+  background:var(--card);border-radius:16px;
+  border:1.5px solid rgba(255,255,255,0.07);
+  padding:18px;
+}
+.end-story-scroll::-webkit-scrollbar{width:3px;}
+.end-story-scroll::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:3px;}
+.full-story{
+  font-family:'Playfair Display',serif;font-style:italic;
+  font-size:0.95rem;line-height:1.7;color:var(--text);
+}
+.end-title{
+  font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;
+  text-align:center;
+  background:linear-gradient(135deg,var(--gold),var(--violet-light));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.end-subtitle{font-size:0.78rem;color:var(--muted);text-align:center;}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="logo-block">
+    <div class="logo-eyebrow">Juego de escritura</div>
+    <div class="logo-title">Historias</div>
+    <div class="logo-sub">La IA empieza · vosotros la continuáis</div>
+  </div>
+
+  <div class="field-label">Jugador 1</div>
+  <input class="field" id="name1" placeholder="Tu nombre..." maxlength="14">
+
+  <div class="field-label">Jugador 2</div>
+  <input class="field" id="name2" placeholder="Tu nombre..." maxlength="14">
+
+  <div class="field-label">Género de la historia</div>
+  <div class="genre-grid" id="genre-grid"></div>
+
+  <div class="field-label">Frases por jugador</div>
+  <div style="display:flex;gap:8px;width:100%;" id="turns-row"></div>
+
+  <button class="btn btn-violet" onclick="startGame()">Comenzar historia ✨</button>
+</div>
+
+<!-- PASS TO START -->
+<div id="screen-pass-start" class="screen">
+  <div class="pass-card">
+    <div class="pass-top">
+      <div class="pass-emoji-big">📖</div>
+      <div class="pass-name" id="pass-start-name">Luis</div>
+      <div class="pass-desc">¡Empieza tú la historia!<br>La IA ya ha escrito el inicio.</div>
+    </div>
+    <div class="pass-bottom">
+      <button class="btn btn-violet" onclick="goToWrite()">Ver el inicio y escribir →</button>
+    </div>
+  </div>
+</div>
+
+<!-- WRITE SCREEN -->
+<div id="screen-write" class="screen">
+  <div class="turn-bar">
+    <div class="turn-who">
+      <div class="turn-dot" id="turn-dot"></div>
+      <div>
+        <div class="turn-name" id="turn-name-label">Luis</div>
+        <div class="turn-hint">Tu turno de escribir</div>
+      </div>
+    </div>
+    <div class="sentence-count" id="sentence-count">Frase 1/5</div>
+  </div>
+
+  <div class="story-scroll" id="story-display"></div>
+
+  <div class="write-area">
+    <textarea class="textarea" id="sentence-input" placeholder="Escribe la siguiente frase de la historia..." maxlength="300" rows="3"></textarea>
+    <div class="write-actions">
+      <button class="btn btn-ghost btn-sm" onclick="endStory()">Terminar historia</button>
+      <button class="btn btn-violet btn-sm" style="flex:1" onclick="submitSentence()">Añadir frase →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PASS BETWEEN PLAYERS -->
+<div id="screen-pass-turn" class="screen">
+  <div class="pass-card">
+    <div class="pass-top" id="pass-turn-top">
+      <div class="pass-emoji-big">✍️</div>
+      <div class="pass-name" id="pass-turn-name">Mamá</div>
+      <div class="pass-desc" id="pass-turn-desc">¡Te toca a ti! Continúa la historia.</div>
+    </div>
+    <div class="pass-bottom">
+      <button class="btn btn-violet" onclick="goToWrite()">Leer y continuar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- END -->
+<div id="screen-end" class="screen">
+  <div class="end-title">Historia completa</div>
+  <div class="end-subtitle" id="end-genre-label">Una aventura épica</div>
+
+  <div class="end-story-scroll">
+    <div class="full-story" id="full-story-text"></div>
+  </div>
+
+  <button class="btn btn-gold" onclick="location.reload()">Nueva historia ✨</button>
+  <button class="btn btn-ghost" onclick="shareStory()" style="font-size:0.9rem">Copiar historia 📋</button>
+</div>
+
+<script>
+const GENRES = [
+  {id:"aventura", emoji:"⚔️", name:"Aventura", desc:"Héroes y peligros", prompt:"Escribe el inicio emocionante de una historia de aventuras en un mundo fantástico. Una o dos frases cortas, en español, en pasado, con mucho misterio e intriga."},
+  {id:"terror",   emoji:"👻", name:"Terror",   desc:"Sustos y misterio",  prompt:"Escribe el inicio inquietante de una historia de terror. Una o dos frases cortas en español, en pasado, que creen mucha tensión y den miedo."},
+  {id:"comedia",  emoji:"😂", name:"Comedia",  desc:"Ridícula y absurda", prompt:"Escribe el inicio absurdo y gracioso de una historia de comedia disparatada. Una o dos frases cortas en español, en pasado, muy divertidas y ridículas."},
+  {id:"romance",  emoji:"💌", name:"Romance",  desc:"Amor y emociones",   prompt:"Escribe el inicio romántico de una historia de amor. Una o dos frases cortas en español, en pasado, con mucho sentimiento."},
+  {id:"ciencia",  emoji:"🚀", name:"Sci-Fi",   desc:"Futuro y tecnología",prompt:"Escribe el inicio de una historia de ciencia ficción futurista. Una o dos frases cortas en español, en pasado, que transporten al futuro."},
+  {id:"western",  emoji:"🤠", name:"Western",  desc:"El salvaje oeste",   prompt:"Escribe el inicio de una historia del salvaje oeste americano. Una o dos frases cortas en español, en pasado, con mucho ambiente."},
+];
+
+const TURNS_OPTIONS = [3,5,8];
+
+let state = {
+  p1:"", p2:"",
+  genre: null,
+  turnsPerPlayer: 5,
+  entries: [], // {who:'ai'|'p1'|'p2', text}
+  currentPlayer: 0, // 0=p1, 1=p2
+  turnsDone: [0,0],
+  loading: false,
+};
+
+// Build genre grid
+const grid = document.getElementById('genre-grid');
+GENRES.forEach(g => {
+  const el = document.createElement('div');
+  el.className = 'genre-card';
+  el.innerHTML = `<span class="g-emoji">${g.emoji}</span><div class="g-name">${g.name}</div><div class="g-desc">${g.desc}</div>`;
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.genre-card').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    state.genre = g;
+  });
+  grid.appendChild(el);
+});
+// Default select first
+grid.children[0].click();
+
+// Build turns row
+const tr = document.getElementById('turns-row');
+TURNS_OPTIONS.forEach(n => {
+  const el = document.createElement('div');
+  el.style.cssText='flex:1;padding:10px 4px;text-align:center;background:var(--card);border:1.5px solid rgba(255,255,255,0.08);border-radius:12px;font-weight:700;font-size:0.95rem;cursor:pointer;transition:all 0.12s;';
+  el.textContent = `${n} c/u`;
+  el.dataset.n = n;
+  if(n===5) { el.style.borderColor='var(--violet)'; el.style.background='rgba(124,92,252,0.18)'; el.dataset.active='1'; }
+  el.addEventListener('click', () => {
+    document.querySelectorAll('#turns-row > div').forEach(e=>{
+      e.style.borderColor='rgba(255,255,255,0.08)'; e.style.background='var(--card)'; delete e.dataset.active;
+    });
+    el.style.borderColor='var(--violet)'; el.style.background='rgba(124,92,252,0.18)'; el.dataset.active='1';
+    state.turnsPerPlayer = n;
+  });
+  tr.appendChild(el);
+});
+state.turnsPerPlayer = 5;
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function pName(i){ return i===0?state.p1:state.p2; }
+
+async function startGame(){
+  state.p1 = document.getElementById('name1').value.trim() || 'Jugador 1';
+  state.p2 = document.getElementById('name2').value.trim() || 'Jugador 2';
+  state.entries=[];
+  state.turnsDone=[0,0];
+  state.currentPlayer=0;
+
+  // show loading pass screen briefly while AI generates
+  document.getElementById('pass-start-name').textContent = state.p1;
+  showScreen('screen-pass-start');
+
+  // Generate AI opening
+  const opening = await callClaude(state.genre.prompt);
+  state.entries.push({who:'ai', text: opening});
+}
+
+function goToWrite(){
+  renderStory();
+  updateTurnBar();
+  document.getElementById('sentence-input').value='';
+  showScreen('screen-write');
+  setTimeout(()=>scrollStory(),100);
+}
+
+function renderStory(){
+  const el = document.getElementById('story-display');
+  el.innerHTML = state.entries.map(e => {
+    const cls = e.who==='ai'?'ai': e.who==='p1'?'p1':'p2';
+    const label = e.who==='ai'?'IA': e.who==='p1'?state.p1.split(' ')[0]:state.p2.split(' ')[0];
+    if(e.loading) return `<div class="story-entry loading"><div class="who">${label}</div><div class="txt dots"><span>●</span><span>●</span><span>●</span></div></div>`;
+    return `<div class="story-entry ${cls}"><div class="who">${label}</div><div class="txt">${escHtml(e.text)}</div></div>`;
+  }).join('');
+  scrollStory();
+}
+
+function scrollStory(){
+  const el=document.getElementById('story-display');
+  el.scrollTop=el.scrollHeight;
+}
+
+function updateTurnBar(){
+  const cp=state.currentPlayer;
+  document.getElementById('turn-dot').className='turn-dot '+(cp===0?'p1':'p2');
+  document.getElementById('turn-name-label').textContent=pName(cp);
+  const done=state.turnsDone[cp];
+  document.getElementById('sentence-count').textContent=`Frase ${done+1}/${state.turnsPerPlayer}`;
+}
+
+async function submitSentence(){
+  if(state.loading) return;
+  const input=document.getElementById('sentence-input');
+  const txt=input.value.trim();
+  if(!txt) return;
+
+  const cp=state.currentPlayer;
+  state.entries.push({who:cp===0?'p1':'p2', text:txt});
+  state.turnsDone[cp]++;
+  input.value='';
+
+  // Check if story ends
+  const totalDone=state.turnsDone[0]+state.turnsDone[1];
+  const maxTurns=state.turnsPerPlayer*2;
+
+  renderStory();
+
+  if(totalDone>=maxTurns){
+    // AI writes the ending
+    state.loading=true;
+    state.entries.push({who:'ai', text:'', loading:true});
+    renderStory();
+    const fullStory = state.entries.filter(e=>!e.loading).map(e=>e.text).join(' ');
+    const ending = await callClaude(
+      `Esta es una historia colaborativa que dos personas están escribiendo juntos. Aquí está lo que llevan escrito:\n\n"${fullStory}"\n\nEscribe UN cierre final perfecto para esta historia. Máximo dos frases en español, en pasado, que den un remate satisfactorio, emotivo o con giro inesperado. Solo el texto, sin explicaciones.`
+    );
+    state.entries.pop(); // remove loading
+    state.entries.push({who:'ai', text:ending});
+    state.loading=false;
+    showEnd();
+    return;
+  }
+
+  // Switch player
+  state.currentPlayer=1-cp;
+  showPassTurn();
+}
+
+function showPassTurn(){
+  const np=state.currentPlayer;
+  const top=document.getElementById('pass-turn-top');
+  top.style.background=np===0
+    ?'linear-gradient(160deg,#c2185b 0%,#880e4f 100%)'
+    :'linear-gradient(160deg,#00897b 0%,#004d40 100%)';
+  document.getElementById('pass-turn-name').textContent=pName(np);
+  document.getElementById('pass-turn-desc').textContent=`¡Te toca a ti! Continúa la historia.`;
+  showScreen('screen-pass-turn');
+}
+
+function endStory(){
+  if(state.entries.filter(e=>!e.loading).length<2) return;
+  showEnd();
+}
+
+function showEnd(){
+  const storyText = state.entries
+    .filter(e=>!e.loading)
+    .map(e=>e.text).join(' ');
+  document.getElementById('end-genre-label').textContent = `${state.genre.emoji} Historia de ${state.genre.name} · escrita por ${state.p1} y ${state.p2}`;
+  document.getElementById('full-story-text').textContent = storyText;
+  showScreen('screen-end');
+}
+
+function shareStory(){
+  const txt=document.getElementById('full-story-text').textContent;
+  if(navigator.clipboard){ navigator.clipboard.writeText(txt).then(()=>alert('Historia copiada ✓')); }
+  else{ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);alert('Historia copiada ✓'); }
+}
+
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── CLAUDE API ──
+async function callClaude(prompt){
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:1000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await res.json();
+    return data.content?.[0]?.text?.trim()||'La historia continúa...';
+  }catch(e){
+    return 'Había una vez algo misterioso que nadie esperaba...';
+  }
+}
+</script>
+</body>
+</html>
